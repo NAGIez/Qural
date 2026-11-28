@@ -149,7 +149,7 @@ namespace Qural
             if (tag.StartsWith("switch")) return;
             // выбранный профиль: синяя точка
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-            var r = e.ImageRectangle; float d = Math.Min(r.Width, r.Height) * 0.42f;
+            var r = ImageRect(e.Item, e.ImageRectangle, g); float d = Math.Min(r.Width, r.Height) * 0.42f;
             using (var b = new SolidBrush(P.Accent)) g.FillEllipse(b, r.X + (r.Width - d) / 2f, r.Y + (r.Height - d) / 2f, d, d);
         }
 
@@ -166,13 +166,16 @@ namespace Qural
         {
             if (e.Image == null) return;
             e.Graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            e.Graphics.DrawImage(e.Image, e.ImageRectangle);
+            e.Graphics.DrawImage(e.Image, ImageRect(e.Item, e.ImageRectangle, e.Graphics));
         }
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
             var g = e.Graphics; g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             var mi = e.Item as ToolStripMenuItem;
+            // подпись — вслед за сдвинутым значком и ровно по середине строки (своя разметка Windows ставит текст выше)
+            var tr = new Rectangle(e.TextRectangle.X + Indent(g), 0, e.TextRectangle.Width, e.Item.Height);
+            var fmt = (e.TextFormat & ~(TextFormatFlags.Top | TextFormatFlags.Bottom)) | TextFormatFlags.VerticalCenter;
             string tag = e.Item.Tag as string ?? "";
             bool shortcut = mi != null && !string.IsNullOrEmpty(mi.ShortcutKeyDisplayString) && e.Text == mi.ShortcutKeyDisplayString;
             Color c = tag == "head" ? P.Text2 : !e.Item.Enabled ? P.Text2 : shortcut ? P.Text2 : P.Text;
@@ -182,7 +185,7 @@ namespace Qural
             bool parent = mi != null && mi.HasDropDownItems;
             if (tag.StartsWith("net|") && parent && !shortcut)
             {
-                TextRenderer.DrawText(g, e.Text, e.TextFont, e.TextRectangle, c, e.TextFormat);
+                TextRenderer.DrawText(g, e.Text, e.TextFont, tr, c, fmt);
                 var parts = tag.Split('|');
                 if (parts.Length >= 3)
                 {
@@ -190,8 +193,8 @@ namespace Qural
                     int right = (int)(Edge(e.Item, g) - 16 * g.DpiX / 96f);   // левее стрелки подменю
                     int w2 = TextRenderer.MeasureText(g, parts[2], e.TextFont, Size.Empty, f).Width;
                     int w1 = TextRenderer.MeasureText(g, parts[1], e.TextFont, Size.Empty, f).Width;
-                    TextRenderer.DrawText(g, parts[2], e.TextFont, new Rectangle(right - w2, e.TextRectangle.Y, w2 + 2, e.TextRectangle.Height), P.Orange, f);
-                    TextRenderer.DrawText(g, parts[1], e.TextFont, new Rectangle(right - w2 - 8 - w1, e.TextRectangle.Y, w1 + 2, e.TextRectangle.Height), P.Accent, f);
+                    TextRenderer.DrawText(g, parts[2], e.TextFont, new Rectangle(right - w2, 0, w2 + 2, e.Item.Height), P.Orange, f);
+                    TextRenderer.DrawText(g, parts[1], e.TextFont, new Rectangle(right - w2 - 8 - w1, 0, w1 + 2, e.Item.Height), P.Accent, f);
                 }
                 return;
             }
@@ -204,9 +207,9 @@ namespace Qural
                     var f = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding;
                     int w2 = TextRenderer.MeasureText(g, parts[2], e.TextFont, Size.Empty, f).Width;
                     int right = (int)Edge(e.Item, g);
-                    TextRenderer.DrawText(g, parts[2], e.TextFont, new Rectangle(right - w2, e.TextRectangle.Y, w2 + 2, e.TextRectangle.Height), P.Orange, f);
+                    TextRenderer.DrawText(g, parts[2], e.TextFont, new Rectangle(right - w2, 0, w2 + 2, e.Item.Height), P.Orange, f);
                     int w1 = TextRenderer.MeasureText(g, parts[1], e.TextFont, Size.Empty, f).Width;
-                    TextRenderer.DrawText(g, parts[1], e.TextFont, new Rectangle(right - w2 - 8 - w1, e.TextRectangle.Y, w1 + 2, e.TextRectangle.Height), P.Accent, f);
+                    TextRenderer.DrawText(g, parts[1], e.TextFont, new Rectangle(right - w2 - 8 - w1, 0, w1 + 2, e.Item.Height), P.Accent, f);
                     return;
                 }
             }
@@ -216,10 +219,10 @@ namespace Qural
                 var f = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
                 int w = TextRenderer.MeasureText(g, e.Text, e.TextFont, Size.Empty, f).Width;
                 int right = (int)Edge(e.Item, g);
-                TextRenderer.DrawText(g, e.Text, e.TextFont, new Rectangle(right - w, e.TextRectangle.Y, w + 2, e.TextRectangle.Height), c, f);
+                TextRenderer.DrawText(g, e.Text, e.TextFont, new Rectangle(right - w, 0, w + 2, e.Item.Height), c, f);
                 return;
             }
-            TextRenderer.DrawText(g, e.Text, e.TextFont, e.TextRectangle, c, e.TextFormat);
+            TextRenderer.DrawText(g, e.Text, e.TextFont, tr, c, fmt);
 
             // переключатель справа
             if (tag.StartsWith("switch") && !shortcut)
@@ -231,6 +234,15 @@ namespace Qural
                 float d = h - 4 * k;
                 using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, on ? x + w - d - 2 * k : x + 2 * k, y + 2 * k, d, d);
             }
+        }
+
+        // отступ слева: значки, точка профиля и подписи — подальше от рамки
+        static int Indent(Graphics g) { return (int)Math.Round(8 * g.DpiX / 96f); }
+
+        // место значка: со сдвигом вправо и ровно по середине строки (у последнего пункта Windows сдвигает его вниз)
+        static Rectangle ImageRect(ToolStripItem it, Rectangle r, Graphics g)
+        {
+            return new Rectangle(r.X + Indent(g), (it.Height - r.Height) / 2, r.Width, r.Height);
         }
 
         // общая правая линия пункта: по ней кончаются клавиши, скорость, стрелки и переключатели

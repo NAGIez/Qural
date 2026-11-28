@@ -323,9 +323,13 @@
 
   addEventListener('resize', () => { if (S && Q.view === 'net') render(S); });
 
+  // рисуем только последнее: если сообщений накопилось (окно было свёрнуто или занято), промежуточные пропускаем
+  let pendState = null, pendSpeed = null, frame = 0;
+  const flush = () => { frame = 0; if (pendState) { const s = pendState; pendState = null; render(s); } if (pendSpeed) { const p = pendSpeed; pendSpeed = null; renderSpeed(p); } };
+  const later = () => { if (!frame) frame = requestAnimationFrame(flush); };
   Q.on('net', (m) => {
-    if (m.type === 'state') { Q.state.net = m.state; render(m.state); }
-    else if (m.type === 'speed') renderSpeed(m);
+    if (m.type === 'state') { Q.state.net = m.state; pendState = m.state; later(); }
+    else if (m.type === 'speed') { pendSpeed = m; later(); }
     else if (m.type === 'toast') GW.toast(m.text);
   });
 })();

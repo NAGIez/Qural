@@ -8,7 +8,11 @@ namespace Qural
     // Вкладка «Сеть»: все подключения сразу (внутри — net-merge). Пока вкладка открыта, данные идут раз в секунду.
     partial class MainWindow
     {
-        bool netWatching;
+        bool netWatching, netPage;
+
+        // данные «Сети» — только пока вкладка открыта и окно не свёрнуто: свёрнутый WebView2 спит и копит сообщения,
+        // а после разворота проиграл бы их все подряд («летающий» график)
+        void NetWatchUpdate() { NetWatch(netPage && WindowState != System.Windows.Forms.FormWindowState.Minimized); }
         readonly HashSet<string> netIcons = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // значки программ, уже отправленные странице
 
         /// Открыта вкладка «Сеть» — опрашивать раз в секунду; ушли с неё или закрыли окно — перестать.

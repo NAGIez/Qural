@@ -55,7 +55,7 @@ namespace Qural
             saveTimer.Tick += (s, e) => FlushSaves();
             live.Tick += (s, e) => { if (WindowState != FormWindowState.Minimized) PushSoundLive(); };
             HandleCreated += (s, e) => SetDarkTitle(dark);
-            Resize += (s, e) => { TrackBounds(); if (ready) PostWindowState(); SleepWhenMinimized(); UpdateLiveTimer(); };
+            Resize += (s, e) => { TrackBounds(); if (ready) PostWindowState(); SleepWhenMinimized(); UpdateLiveTimer(); NetWatchUpdate(); };
             Move += (s, e) => TrackBounds();
             // при возврате в окно сверить список мониторов (на случай, если Windows не прислала событие) и громкость
             Activated += (s, e) => { isActive = true; UpdateLiveTimer(); if (ready) { PostWindowState(); SendColor(); PushSoundLive(); } };
@@ -262,7 +262,8 @@ namespace Qural
                 case "page":
                     string page = Str(m, "page");
                     if (page == "home" || page == "color" || page == "sound" || page == "shot" || page == "rec" || page == "net" || page == "general") { app.General.Page = page; app.General.Save(); }
-                    NetWatch(page == "net");
+                    netPage = page == "net";
+                    NetWatchUpdate();
                     if (page == "shot") SendShot(); // Lightshot и «Ножницы» могли запустить / выключить, пока окно было открыто
                     UpdateLiveTimer();
                     if (page == "sound" || page == "home") PushSoundLive();

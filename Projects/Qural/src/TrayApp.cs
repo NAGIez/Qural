@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
@@ -294,6 +295,10 @@ namespace Qural
             tray.Icon = AppIcon.Get(SystemInformation.SmallIconSize);
             tray.ContextMenuStrip = new ContextMenuStrip();
             tray.ContextMenuStrip.Opening += (s, e) => BuildMenu();
+            tray.ContextMenuStrip.Closing += KeepOpenClosing;
+            // пока меню открыто — «Сеть» опрашивается раз в секунду, цифры в меню живые
+            tray.ContextMenuStrip.Opened += (s, e) => { if (!menuWatching && netRoot != null) { menuWatching = true; Net.Watch(); } };
+            tray.ContextMenuStrip.Closed += (s, e) => { if (menuWatching) { menuWatching = false; Net.Unwatch(); } };
             BuildMenu();
             tray.MouseClick += (s, e) =>
             {
@@ -341,6 +346,7 @@ namespace Qural
 
             Net.Changed += () => Invoke(() =>
             {
+                if (tray.ContextMenuStrip.Visible) UpdateNetMenu(Net.Current);
                 if (window != null && !window.IsDisposed) window.NetChanged();
                 if (deck != null) deck.NetChanged();
             });
@@ -848,7 +854,7 @@ namespace Qural
             tray.Text = t.Length > 63 ? t.Substring(0, 63) : t;
         }
 
-        // Меню трея (оформление — TrayMenuStyle): действия, «Сеть», профили цвета, инструменты переключателями, выход
+        // Меню трея (оформление — TrayMenuStyle): действия, «Сеть», профили цвета, автозапуск, выход
         void BuildMenu()
         {
             var menu = tray.ContextMenuStrip;
@@ -890,6 +896,7 @@ namespace Qural
                 }
                 any = true;
             }
+            netRoot = null;
             if (NetMerge.Installed && !General.NetOff) { NetMenu(menu, st); any = true; }
             if (any) menu.Items.Add(new ToolStripSeparator());
 
@@ -911,13 +918,7 @@ namespace Qural
                 menu.Items.Add(new ToolStripSeparator());
             }
 
-            menu.Items.Add(TrayMenuStyle.Header("Инструменты"));
-            menu.Items.Add(TrayMenuStyle.Switch("Цвет", !General.ColorOff, (s, e) => SetModule("color", General.ColorOff)));
-            menu.Items.Add(TrayMenuStyle.Switch("Звук", !General.SoundOff, (s, e) => SetModule("sound", General.SoundOff)));
-            menu.Items.Add(TrayMenuStyle.Switch("Скриншоты", !General.ShotOff, (s, e) => SetModule("shot", General.ShotOff)));
-            menu.Items.Add(TrayMenuStyle.Switch("Запись экрана", !General.RecOff, (s, e) => SetModule("rec", General.RecOff)));
-            if (NetMerge.Installed) menu.Items.Add(TrayMenuStyle.Switch("Сеть", !General.NetOff, (s, e) => SetModule("net", General.NetOff)));
-            menu.Items.Add(new ToolStripSeparator());
+            // включить и выключить инструменты — в окне («Главная», «Общие»), в меню трея их нет
             menu.Items.Add(TrayMenuStyle.Switch("Запускать вместе с Windows", IsAutostart(), (s, e) => SetAutostart(!IsAutostart())));
             if (Updater.State == "available" && Updater.Latest != null)
                 menu.Items.Add(new ToolStripMenuItem("Обновить Qural до " + Updater.Latest.Version, st.Icon("update"), (s, e) => InstallUpdate()) { Tag = "accent" });
@@ -936,38 +937,83 @@ namespace Qural
         [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
 
-        // «Сеть» в меню трея: состояние и скорость (↓ синим, ↑ оранжевым), вкл / пауза, подключения
+        // «Сеть» в меню трея: состояние и скорость (↓ синим, ↑ оранжевым), вкл / пауза, подключения.
+        // Щелчок по «Сети» и по «Пауза / Включить» меню не закрывает; пока меню открыто, цифры обновляются раз в секунду.
+        ToolStripMenuItem netRoot, netToggle;
+        readonly List<ToolStripMenuItem> netRows = new List<ToolStripMenuItem>();
+        string netShape = "";
+        bool keepOpen, menuWatching;
+
         void NetMenu(ContextMenuStrip menu, TrayMenuStyle st)
         {
             var s = Net.Current;
             if ((DateTime.UtcNow - netMenuAt).TotalSeconds > 2) { netMenuAt = DateTime.UtcNow; Net.Refresh(); s = Net.Current; }
-            bool on = s.State == "on";
-            string head = on ? "Сеть" : s.State == "starting" ? "Сеть: запускается…" : s.State == "waiting" ? "Сеть: ждёт второе подключение"
-                        : s.State == "paused" ? "Сеть: пауза" : s.State == "setup" ? "Сеть: нужно включить" : "Сеть: выключена";
-            var root = on ? TrayMenuStyle.Speed(head, st.Icon("net"), "↓ " + NetText.Mbps(s.Down), "↑ " + NetText.Mbps(s.Up) + " Мбит/с")
-                          : new ToolStripMenuItem(head, st.Icon("net"));
-            if (on || s.State == "starting" || s.State == "waiting")
-                root.DropDownItems.Add(new ToolStripMenuItem("Пауза", null, (o, e) => ThreadPool.QueueUserWorkItem(_ => Net.Pause())));
-            else root.DropDownItems.Add(new ToolStripMenuItem("Включить объединение", null, (o, e) => ThreadPool.QueueUserWorkItem(_ =>
-            {
-                string err = Net.Resume();
-                if (err != null) Invoke(() => tray.ShowBalloonTip(5000, "Qural — сеть", err, ToolTipIcon.Warning));
-            })) { Tag = "accent" });
+            netRoot = new ToolStripMenuItem("Сеть", st.Icon("net"));
+            netRoot.Click += (o, e) => KeepMenuOpen();
+            netToggle = new ToolStripMenuItem("Пауза", null, (o, e) => { KeepMenuOpen(); NetToggleFromMenu(); });
+            netRoot.DropDownItems.Add(netToggle);
+            netRows.Clear();
             if (s.Adapters.Count > 0)
             {
-                root.DropDownItems.Add(new ToolStripSeparator());
-                root.DropDownItems.Add(TrayMenuStyle.Header("Подключения"));
+                netRoot.DropDownItems.Add(new ToolStripSeparator());
+                netRoot.DropDownItems.Add(TrayMenuStyle.Header("Подключения"));
             }
             foreach (var a in s.Adapters)
             {
-                var it = TrayMenuStyle.Speed(a.Label + (a.Isp.Length > 0 ? " · " + a.Isp : "") + (a.LimitMbps > 0 ? " · до " + a.LimitMbps : ""), null, "↓ " + NetText.Mbps(a.Down), "↑ " + NetText.Mbps(a.Up));
-                it.Enabled = a.Present;
-                root.DropDownItems.Add(it);
+                var it = new ToolStripMenuItem(a.Label);
+                it.Click += (o, e) => KeepMenuOpen();
+                netRows.Add(it); netRoot.DropDownItems.Add(it);
             }
-            root.DropDownItems.Add(new ToolStripSeparator());
-            root.DropDownItems.Add(new ToolStripMenuItem("Открыть «Сеть»", null, (o, e) => OpenPage("net")));
-            menu.Items.Add(root);
+            netShape = string.Join("|", s.Adapters.Select(a => a.Name).ToArray());
+            netRoot.DropDownItems.Add(new ToolStripSeparator());
+            netRoot.DropDownItems.Add(new ToolStripMenuItem("Открыть «Сеть»", null, (o, e) => OpenPage("net")));
+            netRoot.DropDown.Closing += KeepOpenClosing;
+            menu.Items.Add(netRoot);
+            UpdateNetMenu(s);
         }
+
+        // цифры и состояние — на месте, без пересборки меню
+        void UpdateNetMenu(NetMerge.Snapshot s)
+        {
+            if (netRoot == null) return;
+            bool on = s.State == "on", active = on || s.State == "starting" || s.State == "waiting";
+            netRoot.Text = on ? "Сеть" : s.State == "starting" ? "Сеть: запускается…" : s.State == "waiting" ? "Сеть: ждёт второе подключение"
+                         : s.State == "paused" ? "Сеть: пауза" : s.State == "setup" ? "Сеть: нужно включить" : "Сеть: выключена";
+            netRoot.Tag = on ? "net|↓ " + NetText.Mbps(s.Down) + "|↑ " + NetText.Mbps(s.Up) + " Мбит/с" : null;
+            netToggle.Text = active ? "Пауза" : "Включить объединение";
+            netToggle.Tag = active ? null : "accent";
+            if (string.Join("|", s.Adapters.Select(a => a.Name).ToArray()) == netShape)
+                for (int i = 0; i < netRows.Count && i < s.Adapters.Count; i++)
+                {
+                    var a = s.Adapters[i]; var it = netRows[i];
+                    it.Text = a.Label + (a.Isp.Length > 0 ? " · " + a.Isp : "") + (a.LimitMbps > 0 ? " · до " + a.LimitMbps : "");
+                    string down = "↓ " + NetText.Mbps(a.Down), up = "↑ " + NetText.Mbps(a.Up);
+                    it.Tag = "net|" + down + "|" + up;
+                    it.ShortcutKeyDisplayString = down + "   " + up;
+                    it.Enabled = a.Present;
+                }
+            netRoot.Invalidate();
+            if (netRoot.DropDown.Visible) netRoot.DropDown.Invalidate();
+        }
+
+        void NetToggleFromMenu()
+        {
+            string st = Net.Current.State;
+            bool active = st == "on" || st == "starting" || st == "waiting";
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string err = active ? Net.Pause() : Net.Resume();
+                if (err != null) Invoke(() => tray.ShowBalloonTip(5000, "Qural — сеть", err, ToolTipIcon.Warning));
+            });
+        }
+
+        // меню закрывается после любого выбранного пункта — для «Сети» отменяем (и у подменю, и у самого меню)
+        void KeepMenuOpen() { keepOpen = true; Invoke(() => keepOpen = false); }
+        void KeepOpenClosing(object sender, ToolStripDropDownClosingEventArgs e)
+        {
+            if (keepOpen && e.CloseReason == ToolStripDropDownCloseReason.ItemClicked) e.Cancel = true;
+        }
+
         DateTime netMenuAt;
 
         /// Открыть окно на нужной вкладке.
