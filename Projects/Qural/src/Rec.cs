@@ -228,6 +228,21 @@ namespace Qural
     }
 
     // журнал записи: %APPDATA%\Qural\rec.log (последние ~200 КБ)
+    // необработанные ошибки: в %APPDATA%\Qural\error.log (Qural при этом продолжает работать)
+    static class ErrorLog
+    {
+        public static void Write(string where, Exception e)
+        {
+            try
+            {
+                string p = Path.Combine(Store.Dir, "error.log");
+                if (File.Exists(p) && new FileInfo(p).Length > 300000) File.Delete(p);
+                File.AppendAllText(p, DateTime.Now.ToString("s") + " " + where + ": " + e + Environment.NewLine + Environment.NewLine);
+            }
+            catch (Exception) { }
+        }
+    }
+
     static class RecLog
     {
         public static void Write(string s)

@@ -197,7 +197,14 @@ namespace Qural
             return status >= 200 && status < 300 ? null : "Spotify: HTTP " + status;
         }
 
+        // любой сбой сети (нет интернета, переключилось подключение) — status 0, без исключения
         static string Http(string method, string url, string bearer, string body, string type, out int status)
+        {
+            try { return HttpCore(method, url, bearer, body, type, out status); }
+            catch (Exception) { status = 0; return ""; }
+        }
+
+        static string HttpCore(string method, string url, string bearer, string body, string type, out int status)
         {
             var r = (HttpWebRequest)WebRequest.Create(url);
             r.Method = method; r.Timeout = 8000; r.ReadWriteTimeout = 8000;

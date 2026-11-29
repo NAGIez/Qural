@@ -91,8 +91,12 @@ namespace Qural
             {
                 string err; bool? v = null;
                 // трек в Spotify мог смениться чуть раньше, чем Windows сообщила, — сверяем позже на всякий случай
-                string id = spotify.CurrentTrackId(out err);
-                if (id != null) v = spotify.IsLiked(id, out err);
+                try
+                {
+                    string id = spotify.CurrentTrackId(out err);
+                    if (id != null) v = spotify.IsLiked(id, out err);
+                }
+                catch (Exception e) { ErrorLog.Write("CheckLiked", e); }
                 // не вышло — не переспрашиваем каждую секунду: следующая попытка — на следующем треке
                 try { ui.Post(__ => { if (v.HasValue) liked[k] = v.Value; Push(false); }, null); } catch (Exception) { }
             });

@@ -22,6 +22,10 @@ namespace Qural
             if (args.Length > 0 && args[0] == "--net-run") { NetMerge.RunFromTask(); return; }
             if (args.Length > 0 && args[0] == "--net-mon") { NetMon.Run(); return; }          // «Сеть» → «Программы»: помощник с правами администратора   // «Сеть»: задача с правами администратора запускает net-merge
             if (Array.Exists(args, a => a == "--uninstall")) { Uninstaller.Run(); return; } // «Удалить» в «Приложениях» Windows
+            // ошибки не роняют Qural: окна — без системного окна «Необработанное исключение», фоновые потоки — см. app.config
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (s, e) => ErrorLog.Write("UI", e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => ErrorLog.Write("background", e.ExceptionObject as Exception ?? new Exception(Convert.ToString(e.ExceptionObject)));
             bool isCommand = Commands.IsCommand(args); // запуск с командой (кнопка Ulanzi Deck, ярлык)
             // Быстрый путь для кнопок деки: Qural уже работает — сразу передаём команду, без мьютекса и его настройки
             // прав (она дорогая: ~0,3 с на загрузку модулей безопасности .NET). Так нажатие отрабатывает за ~30 мс.
