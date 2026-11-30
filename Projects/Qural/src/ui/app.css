@@ -85,7 +85,7 @@ body.gw { user-select:none; }
 .qr-pick .qr-kic img { width:20px; height:20px; }
 
 /* ── своя шапка окна: за шапку окно двигается, кнопки окна справа ── */
-.gw-top { app-region:drag; -webkit-app-region:drag; padding-right:10px; }
+.gw-top { app-region:drag; -webkit-app-region:drag; padding-left:20px; padding-right:10px; }   /* логотип — над меню слева, а не плавает по центру широкого окна */
 .gw-top button, .gw-top a, .gw-top input { app-region:no-drag; -webkit-app-region:no-drag; }
 .qr-winbtns { display:flex; gap:2px; margin-left:10px; }
 .qr-winbtns .gw-ib { width:36px; height:30px; border-radius:var(--r-sm); font-size:15px; color:var(--label2); }
@@ -186,7 +186,8 @@ html.qr-max .qr-edge { display:none; }
 
 /* ── блоки с пояснениями ── */
 .qr-info { margin-top:0; }
-#s-focusInfo { margin-top:18px; }
+.qr-info.qr-gap, #s-focusInfo { margin-top:18px; }
+.qr-info.qr-gap2 { margin-top:14px; }   /* иначе карточка-пояснение прилипает к карточке над ней */
 .qr-info p { margin:0 0 8px; color:var(--label2); font-size:13px; }
 .qr-info p:last-child { margin-bottom:0; }
 .qr-info b { color:var(--label); font-weight:600; }
@@ -313,3 +314,47 @@ html.qr-max .qr-edge { display:none; }
 .qr-na-split { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11px; color:var(--label2); font-weight:600; }
 .qr-na-split span { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
 .qr-na-split i { width:7px; height:7px; border-radius:50%; display:inline-block; }
+
+/* «Удаление программ» */
+#view-uninst { max-width:1180px; }   /* длинный список — на всю ширину окна */
+#view-uninst .qr-head .gw-btn { margin-left:auto; flex:none; }
+.qr-un-bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.qr-un-search { flex:1 1 240px; min-width:0; }
+.qr-un-tabs { flex:none; }
+.qr-un-tabs button { white-space:nowrap; }
+.qr-un-bar .gw-dd { flex:none; width:auto; }
+.qr-un-list { padding:4px 0; }
+.qr-un-empty { padding:16px 18px; margin:0; }
+.qr-un-row { display:grid; grid-template-columns:32px minmax(0,1fr) auto auto; gap:12px; align-items:center; padding:9px 16px; border-bottom:.5px solid var(--sep); }
+.qr-un-row:last-child { border-bottom:0; }
+.qr-un-row { content-visibility:auto; contain-intrinsic-size:auto 50px; }   /* строки за экраном не рисуются — 200+ программ листаются без рывков */
+.qr-un-ic { width:32px; height:32px; display:grid; place-items:center; }
+.qr-un-ic img { width:28px; height:28px; object-fit:contain; }
+.qr-un-name { display:flex; flex-direction:column; min-width:0; }
+.qr-un-name b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.qr-un-name small { color:var(--label2); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.qr-un-size { color:var(--label2); font-size:12.5px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.qr-un-flow { padding:16px 18px; display:flex; flex-direction:column; gap:12px; }
+.qr-un-step { display:flex; align-items:center; gap:14px; }
+.qr-un-step > div, .qr-un-head > div { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+.qr-un-step small, .qr-un-head small { color:var(--label2); font-size:12.5px; }
+.qr-un-spin { width:22px; height:22px; flex:none; border-radius:50%; border:2.5px solid var(--fill2); border-top-color:var(--blue); animation:qrUnSpin .9s linear infinite; }
+@keyframes qrUnSpin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .qr-un-spin { animation-duration:3s; } }
+.qr-un-items { display:flex; flex-direction:column; max-height:360px; overflow:auto; border-radius:12px; background:var(--fill); }
+.qr-un-item { display:grid; grid-template-columns:auto 22px minmax(0,1fr) auto; gap:10px; align-items:center; padding:8px 12px; border-bottom:.5px solid var(--sep); cursor:pointer; }
+.qr-un-item:last-child { border-bottom:0; }
+.qr-un-ck { width:16px; height:16px; accent-color:var(--blue); margin:0; }
+.qr-un-kind { color:var(--label2); display:grid; place-items:center; }
+.qr-un-kind svg { width:16px; height:16px; }
+.qr-un-path { display:flex; flex-direction:column; min-width:0; }
+.qr-un-path b { font-weight:500; font-size:12.5px; word-break:break-all; }
+.qr-un-path small { color:var(--label2); font-size:11.5px; }
+.qr-un-acts { justify-content:flex-end; }
+.qr-un-warn { margin:4px 0 8px; font-size:13px; color:var(--label2); }
+.qr-un-warn b { color:var(--red); }
+.qr-un-sel { margin:0; padding:8px 12px; list-style:none; max-height:260px; overflow:auto; border-radius:12px; background:var(--fill); font-size:12.5px; }
+.qr-un-sel li { padding:3px 0; word-break:break-all; }
+.qr-un-sel li span { color:var(--label2); }
+.gw-pill.qr-un-danger { background:var(--red); color:#fff; }
+@media (max-width:640px) { .qr-un-row { grid-template-columns:32px minmax(0,1fr) auto; } .qr-un-size { display:none; } }

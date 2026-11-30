@@ -441,6 +441,24 @@
   </section>
 
   <!-- ═════════════ ОБЩИЕ ═════════════ -->
+  <!-- ═════════════ УДАЛЕНИЕ ПРОГРАММ ═════════════ -->
+  <section class="qr-view" id="view-uninst" hidden>
+    <div class="qr-head">
+      <span class="qr-bigicon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3a1 1 0 011-1h2a1 1 0 011 1v1.5M4 4.5l.7 8.6a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5"/></svg></span>
+      <div class="qr-title"><h1 class="gw-h1">Удаление программ</h1><p class="gw-sub" id="un-sub">Программа удаляется своим установщиком, потом Qural находит и убирает остатки</p></div>
+      <button class="gw-btn" id="un-refresh">Обновить</button>
+    </div>
+
+    <div class="gw-card qr-un-flow qr-gap" id="un-flow" hidden></div>
+
+    <div class="qr-un-bar qr-gap">
+      <input class="gw-field qr-un-search" id="un-search" type="search" placeholder="Найти программу или издателя" autocomplete="off">
+      <div class="gw-seg qr-un-tabs" id="un-tabs" data-seg="un-tabs"><button class="on" data-f="all">Все</button><button data-f="apps">Программы</button><button data-f="store">Microsoft Store</button></div>
+      <button class="gw-dd" id="un-sort" aria-haspopup="menu"></button>
+    </div>
+    <div class="gw-card qr-un-list qr-gap2" id="un-list"><p class="gw-sub qr-un-empty">Загружаю список…</p></div>
+  </section>
+
   <section class="qr-view" id="view-general" hidden>
     <h1 class="gw-h1">Общие</h1>
     <p class="gw-sub">Qural работает тихо в трее. Окно можно закрыть — горячие клавиши продолжат работать.</p>
@@ -513,12 +531,28 @@
   </div>
 </div>
 
+<div class="gw-sheet" id="un-askSheet" hidden>
+  <div class="gw-sh">
+    <div class="gw-sh-head"><b id="un-askTitle">Удалить программу?</b><button type="button" class="gw-ib" data-close title="Закрыть"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <p class="gw-sub" id="un-askText"></p>
+    <div class="gw-sh-acts"><button type="button" class="gw-pill" data-close>Отмена</button><button type="button" class="gw-pill main" id="un-askGo">Удалить</button></div>
+  </div>
+</div>
+<div class="gw-sheet" id="un-cleanSheet" hidden>
+  <div class="gw-sh">
+    <div class="gw-sh-head"><b id="un-cleanTitle">Удалить насовсем?</b><button type="button" class="gw-ib" data-close title="Закрыть"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <p class="qr-un-warn"><b>Это нельзя отменить:</b> файлы удаляются сразу, без корзины. Ключи реестра перед удалением сохранятся в резервную копию (.reg).</p>
+    <ul class="qr-un-sel" id="un-cleanList"></ul>
+    <div class="gw-sh-acts"><button type="button" class="gw-pill" data-close>Отмена</button><button type="button" class="gw-pill qr-un-danger" id="un-cleanGo">Удалить насовсем</button></div>
+  </div>
+</div>
 <script src="shell.js"></script>
 <script src="color.js"></script>
 <script src="sound.js"></script>
 <script src="shot.js"></script>
 <script src="rec.js"></script>
 <script src="net.js"></script>
+<script src="uninst.js"></script>
 <script src="home.js"></script>
 <script src="welcome.js"></script>
 </body>

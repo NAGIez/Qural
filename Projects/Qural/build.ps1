@@ -41,7 +41,7 @@ $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     /out:"$out\Qural.exe" /win32icon:"$ico" /resource:"$ico",Qural.app.ico /win32manifest:"$root\src\app.manifest" `
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Runtime.Serialization.dll /r:System.Xml.dll `
     /r:System.Web.Extensions.dll /r:System.Management.dll /r:"$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\System.IO.Compression.dll" /r:"$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\System.IO.Compression.FileSystem.dll" /r:"$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.dll" /r:"$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.InteropServices.WindowsRuntime.dll" `
-    /r:"$env:WINDIR\System32\WinMetadata\Windows.Foundation.winmd" /r:"$env:WINDIR\System32\WinMetadata\Windows.Media.winmd" /r:"$env:WINDIR\System32\WinMetadata\Windows.Storage.winmd" /r:"$root\lib\Microsoft.Web.WebView2.Core.dll" /r:"$root\lib\Microsoft.Web.WebView2.WinForms.dll" `
+    /r:"$env:WINDIR\System32\WinMetadata\Windows.Foundation.winmd" /r:"$env:WINDIR\System32\WinMetadata\Windows.Media.winmd" /r:"$env:WINDIR\System32\WinMetadata\Windows.Storage.winmd" /r:"$env:WINDIR\System32\WinMetadata\Windows.Management.winmd" /r:"$env:WINDIR\System32\WinMetadata\Windows.ApplicationModel.winmd" /r:"$root\lib\Microsoft.Web.WebView2.Core.dll" /r:"$root\lib\Microsoft.Web.WebView2.WinForms.dll" `
     "$root\src\*.cs"
 if ($LASTEXITCODE -ne 0) { throw "Ошибка сборки" }
 # настройки .NET для Qural.exe (без фонового сборщика мусора, быстрый старт)

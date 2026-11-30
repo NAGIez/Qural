@@ -61,7 +61,7 @@ namespace Qural
             Activated += (s, e) => { isActive = true; UpdateLiveTimer(); if (ready) { PostWindowState(); SendColor(); PushSoundLive(); } };
             Deactivate += (s, e) => { isActive = false; UpdateLiveTimer(); if (ready) PostWindowState(); };
             Load += (s, e) => InitWeb();
-            FormClosing += (s, e) => { NetWatch(false); live.Stop(); saveTimer.Stop(); app.Color.Save(); app.Sound.Save(); app.General.Save(); app.Shot.Save(); app.Rec.Save(); app.RegisterHotkeys(); };
+            FormClosing += (s, e) => { NetWatch(false); UninstWatch(false); live.Stop(); saveTimer.Stop(); app.Color.Save(); app.Sound.Save(); app.General.Save(); app.Shot.Save(); app.Rec.Save(); app.RegisterHotkeys(); };
             FormClosed += (s, e) => { web.Dispose(); app.WindowClosed(this); };
         }
 
@@ -221,6 +221,7 @@ namespace Qural
                 case "shot": OnShot(m); break;
                 case "rec": OnRec(m); break;
                 case "net": OnNet(m); break;
+                case "uninst": OnUninst(m); break;
             }
         }
 
@@ -261,9 +262,10 @@ namespace Qural
 
                 case "page":
                     string page = Str(m, "page");
-                    if (page == "home" || page == "color" || page == "sound" || page == "shot" || page == "rec" || page == "net" || page == "general") { app.General.Page = page; app.General.Save(); }
+                    if (page == "home" || page == "color" || page == "sound" || page == "shot" || page == "rec" || page == "net" || page == "uninst" || page == "general") { app.General.Page = page; app.General.Save(); }
                     netPage = page == "net";
                     NetWatchUpdate();
+                    UninstWatch(page == "uninst");
                     if (page == "shot") SendShot(); // Lightshot и «Ножницы» могли запустить / выключить, пока окно было открыто
                     UpdateLiveTimer();
                     if (page == "sound" || page == "home") PushSoundLive();

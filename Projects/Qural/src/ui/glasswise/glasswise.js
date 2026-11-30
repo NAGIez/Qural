@@ -182,11 +182,14 @@
     }
     const hover = () => b.matches(':hover') || (edge ? edge.matches(':hover') : el.matches(':hover'));
     function hide() { if (!drag && !hover()) b.classList.remove('on'); else { clearTimeout(timer); timer = setTimeout(hide, 1000); } }
-    (page ? window : el).addEventListener('scroll', () => sync(true), { passive: true });
-    if (!page) addEventListener('scroll', () => sync(), { passive: true });
-    addEventListener('resize', () => sync());
-    const ro = new ResizeObserver(() => sync()); ro.observe(document.body); if (!page) ro.observe(el);
-    new MutationObserver(() => sync()).observe(page ? document.body : el, { childList: true, subtree: true });
+    // не чаще раза за кадр: иначе каждое событие прокрутки и каждая правка DOM заставляют пересчитывать раскладку
+    let queued = 0, queuedShow = false;
+    const later = (show) => { queuedShow = queuedShow || !!show; if (!queued) queued = requestAnimationFrame(() => { queued = 0; const s = queuedShow; queuedShow = false; sync(s); }); };
+    (page ? window : el).addEventListener('scroll', () => later(true), { passive: true });
+    if (!page) addEventListener('scroll', () => later(), { passive: true });
+    addEventListener('resize', () => later());
+    const ro = new ResizeObserver(() => later()); ro.observe(document.body); if (!page) ro.observe(el);
+    new MutationObserver(() => later()).observe(page ? document.body : el, { childList: true, subtree: true });
     (edge || el).addEventListener('pointerenter', () => sync(true));
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); drag = { y: e.clientY, s: sc().scrollTop }; b.setPointerCapture(e.pointerId); b.classList.add('on', 'drag'); });
     b.addEventListener('pointermove', (e) => {
@@ -201,10 +204,14 @@
   }
 
   // ---------- плавная прокрутка колесом ----------
-  // Шаг колеса доезжает плавно. Едет ближайший к курсору блок, которому есть куда ехать, иначе страница.
-  // Поля ввода, Ctrl (масштаб), Shift и горизонтальная прокрутка — как в браузере.
+  // Как на techspecwise: только щелчки колеса мыши (тачпад и так плавный — его не трогаем), доезд по времени,
+  // а не по кадрам — одинаково на 60 и 144 Гц и без рывков, когда кадр пропущен.
+  // Едет ближайший к курсору блок, которому есть куда ехать, иначе страница. Ctrl, Shift, поля ввода — как в браузере.
+  const TAU = 110;   // мс: за это время проезжается ~63 % оставшегося пути
+  const notch = (e) => e.deltaMode !== 0 || (Number.isInteger(e.deltaY) && e.deltaY !== 0 && (e.deltaY % 100 === 0 || e.deltaY % 120 === 0));
   function smooth() {
     const runs = new Map();
+    let padUntil = 0;   // после жеста тачпада полсекунды не вмешиваемся
     const root = () => document.scrollingElement || document.documentElement;
     const maxOf = (el) => el.scrollHeight - el.clientHeight;
     const scrollable = (el) => {
@@ -222,26 +229,30 @@
       }
       const r = root(); return scrollable(r) && room(r, dy) ? r : null;
     }
-    function step(el) {
+    function step(el, now) {
       const s = runs.get(el); if (!s) return;
-      const moved = el.scrollTop - s.at;
-      if (Math.abs(moved) > 40) { runs.delete(el); return; }
-      if (moved) s.to = Math.max(0, Math.min(maxOf(el), s.to + moved));
-      const d = s.to - el.scrollTop, y = Math.abs(d) < 0.6 ? s.to : el.scrollTop + d * 0.2;
-      el.scrollTo({ top: y, behavior: 'instant' }); s.at = el.scrollTop;
-      if (y === s.to || Math.abs(el.scrollTop - s.to) < 0.6) { runs.delete(el); return; }
-      requestAnimationFrame(() => step(el));
+      // кто-то другой сдвинул (полоса, клавиши, якорь) — отдаём управление
+      if (Math.abs(el.scrollTop - Math.round(s.y)) > 2) { runs.delete(el); return; }
+      const dt = Math.min(64, now - (s.t || now - 16)); s.t = now;
+      s.to = Math.min(s.to, maxOf(el));
+      s.y += (s.to - s.y) * (1 - Math.exp(-dt / TAU));
+      if (Math.abs(s.to - s.y) < 0.5) s.y = s.to;
+      el.scrollTop = Math.round(s.y);
+      if (s.y === s.to) { runs.delete(el); return; }
+      requestAnimationFrame((t) => step(el, t));
     }
     addEventListener('wheel', (e) => {
       if (RM.matches || e.defaultPrevented || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
-      const dy = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? innerHeight * 0.9 : 1);
+      if (!notch(e)) { padUntil = e.timeStamp + 500; runs.clear(); return; }   // тачпад — родная прокрутка
+      if (e.timeStamp < padUntil) return;
+      const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
       const el = target(e, dy);
       if (el === 'stop') { e.preventDefault(); return; }
       if (!el) return;
       e.preventDefault();
-      const s = runs.get(el) || { to: el.scrollTop, at: el.scrollTop };
+      let s = runs.get(el);
+      if (!s) { s = { y: el.scrollTop, to: el.scrollTop, t: 0 }; runs.set(el, s); requestAnimationFrame((t) => step(el, t)); }
       s.to = Math.max(0, Math.min(maxOf(el), s.to + dy));
-      if (!runs.has(el)) { runs.set(el, s); requestAnimationFrame(() => step(el)); }
     }, { passive: false });
   }
 

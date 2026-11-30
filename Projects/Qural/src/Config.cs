@@ -453,7 +453,7 @@ namespace Qural
             // нет файла и он не испорчен — Qural запускают впервые
             if (c == null) c = new GeneralConfig { Setup = Store.Broken.Contains("general.json") ? null : "pending" };
             if (c.TrayClick != "next") c.TrayClick = "open";
-            if (c.Page != "color" && c.Page != "sound" && c.Page != "shot" && c.Page != "rec" && c.Page != "net" && c.Page != "general") c.Page = "home";
+            if (c.Page != "color" && c.Page != "sound" && c.Page != "shot" && c.Page != "rec" && c.Page != "net" && c.Page != "uninst" && c.Page != "general") c.Page = "home";
             return c;
         }
 

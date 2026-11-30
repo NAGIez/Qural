@@ -30,13 +30,14 @@
     rec: '<rect x="1.5" y="3.5" width="9.5" height="9" rx="1.6"/><path d="M11 7l3.5-2v6L11 9"/><circle cx="6.2" cy="8" r="1.6" fill="currentColor"/>',
     shot: '<path d="M2.5 5.5v-2a1 1 0 011-1h2M10.5 2.5h2a1 1 0 011 1v2M13.5 10.5v2a1 1 0 01-1 1h-2M5.5 13.5h-2a1 1 0 01-1-1v-2"/><circle cx="8" cy="8" r="2.2"/>',
     net: '<circle cx="2.8" cy="4" r="1.2"/><circle cx="2.8" cy="12" r="1.2"/><path d="M4 4c3 0 3.5 4 6 4M4 12c3 0 3.5-4 6-4M10 8h3.5M11.8 6.2L13.6 8l-1.8 1.8"/>',
+    uninst: '<path d="M2.5 4.5h11M6 4.5V3a1 1 0 011-1h2a1 1 0 011 1v1.5M4 4.5l.7 8.6a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5"/>',
   };
   Q.svg = (name, cls) => `<svg class="${cls || 'qr-ni'}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
   const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>';
   const PLUS = '<svg class="qr-ni" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
 
   // ---------- страницы ----------
-  const PAGE = { home: 'home', color: 'color', cprofile: 'color', sound: 'sound', sapp: 'sound', shot: 'shot', rec: 'rec', net: 'net', general: 'general' };
+  const PAGE = { home: 'home', color: 'color', cprofile: 'color', sound: 'sound', sapp: 'sound', shot: 'shot', rec: 'rec', net: 'net', uninst: 'uninst', general: 'general' };
   function show(view) {
     const old = Q.view;
     Q.view = view;
@@ -103,6 +104,7 @@
       const chip = n && n.state === 'paused' ? '<span class="gw-chip orange">пауза</span>' : n && n.state === 'waiting' ? '<span class="gw-chip gray">ждёт</span>' : n && n.state === 'setup' ? '<span class="gw-chip blue">включить</span>' : '';
       h += `<button data-view="net"${on('net')}>${Q.svg('net')}<span class="qr-pn">Сеть</span>${chip}</button>`;
     }
+    h += `<button data-view="uninst"${on('uninst')}>${Q.svg('uninst')}<span class="qr-pn">Удаление программ</span></button>`;
     h += '<div class="qr-sep"></div>';
     h += `<button data-view="general"${on('general')}>${Q.svg('general')}<span class="qr-pn">Общие</span></button>`;
     // Пункты лежат во внутреннем блоке, а подсветка выбранного (бегунок GlassWise) — рядом с ним в #side:
@@ -235,7 +237,7 @@
       $('g-trayV').textContent = TRAY[m.trayClick] || TRAY.open;
       $('g-nvNote').hidden = m.nvapi;
       syncModules(m);
-      if (first) show(({ home: 'home', color: 'cprofile', sound: 'sapp', shot: 'shot', rec: 'rec', net: 'net', general: 'general' })[m.page] || ($('view-' + m.page) ? m.page : 'home'));
+      if (first) show(({ home: 'home', color: 'cprofile', sound: 'sapp', shot: 'shot', rec: 'rec', net: 'net', uninst: 'uninst', general: 'general' })[m.page] || ($('view-' + m.page) ? m.page : 'home'));
       else renderNav();
     }
   });

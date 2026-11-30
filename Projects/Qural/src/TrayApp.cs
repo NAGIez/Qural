@@ -20,7 +20,8 @@ namespace Qural
         static void Main(string[] args)
         {
             if (args.Length > 0 && args[0] == "--net-run") { NetMerge.RunFromTask(); return; }
-            if (args.Length > 0 && args[0] == "--net-mon") { NetMon.Run(); return; }          // «Сеть» → «Программы»: помощник с правами администратора   // «Сеть»: задача с правами администратора запускает net-merge
+            if (args.Length > 0 && args[0] == "--net-mon") { NetMon.Run(); return; }
+            if (args.Length > 1 && args[0] == "--cleanup") { Uninst.RunElevatedJob(args[1]); return; }   // «Удаление программ»: остатки в Program Files / HKLM, с правами администратора          // «Сеть» → «Программы»: помощник с правами администратора   // «Сеть»: задача с правами администратора запускает net-merge
             if (Array.Exists(args, a => a == "--uninstall")) { Uninstaller.Run(); return; } // «Удалить» в «Приложениях» Windows
             // ошибки не роняют Qural: окна — без системного окна «Необработанное исключение», фоновые потоки — см. app.config
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
@@ -1023,7 +1024,7 @@ namespace Qural
         /// Открыть окно на нужной вкладке.
         public void OpenPage(string page)
         {
-            if (Array.IndexOf(new[] { "home", "color", "sound", "shot", "rec", "net", "general" }, page) < 0) page = "home";
+            if (Array.IndexOf(new[] { "home", "color", "sound", "shot", "rec", "net", "uninst", "general" }, page) < 0) page = "home";
             General.Page = page; General.Save();
             bool had = window != null && !window.IsDisposed;
             OpenWindow();
